@@ -1,4 +1,5 @@
-﻿import { useState, FormEvent, useRef, useEffect } from 'react'
+﻿import React, { useState, useRef, useEffect } from 'react'
+import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import logoImg from '../../assets/logo_transparent.png'
 
