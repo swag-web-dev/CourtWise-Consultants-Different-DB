@@ -14,5 +14,8 @@ app.use('/api/tags',        require('./routes/tags'))
 
 app.get('/api/health', (_req, res) => res.json({ status: 'ok' }))
 
+process.on('uncaughtException',      err => console.error('[uncaughtException]', err))
+process.on('unhandledRejection', (reason) => console.error('[unhandledRejection]', reason))
+
 const PORT = process.env.PORT || 3001
 app.listen(PORT, () => console.log(`CourtWise API running on http://localhost:${PORT}`))

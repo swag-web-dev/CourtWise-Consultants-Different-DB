@@ -172,3 +172,43 @@ html, body { overflow-x: hidden; }
 
 /* Long text breaks safely on narrow screens */
 .overflow-safe { overflow-wrap: break-word; word-break: break-word; }
+
+/* ─── Admin panel dark mode ──────────────────────────────── */
+/* Panel / page backgrounds */
+.adm-dark .adm-bg  { background: #141414 !important; }
+/* Card / surface backgrounds */
+.adm-dark .adm-card { background: #1e1e1e !important; }
+/* Neutral border only on read/generic cards — unread cards keep their gold border */
+.adm-dark .adm-card-read { border-color: rgba(255,255,255,0.09) !important; }
+.adm-dark .adm-card-read { border-left-color: rgba(255,255,255,0.07) !important; }
+/* Primary text */
+.adm-dark .adm-t1  { color: #e8e8e8 !important; }
+/* Secondary text */
+.adm-dark .adm-t2  { color: #aaa !important; }
+/* Muted / label text */
+.adm-dark .adm-t3  { color: #555 !important; }
+/* Separator lines */
+.adm-dark .adm-sep { border-color: rgba(255,255,255,0.07) !important; background: rgba(255,255,255,0.05) !important; }
+/* Hover rows */
+.adm-dark .adm-row:hover { background: rgba(255,255,255,0.04) !important; }
+/* Unread row background */
+.adm-dark .adm-row-unread { background: rgba(255,255,255,0.025) !important; }
+/* All inputs and textareas inside the content area */
+.adm-dark input:not([type="color"]):not([type="checkbox"]),
+.adm-dark textarea,
+.adm-dark select {
+  background: #1e1e1e !important;
+  color: #e0e0e0 !important;
+  border-color: rgba(255,255,255,0.15) !important;
+}
+.adm-dark input::placeholder, .adm-dark textarea::placeholder { color: #555 !important; }
+/* Service badge on submission cards */
+.adm-dark .adm-svc { color: rgba(180,220,200,0.85) !important; background: rgba(6,62,45,0.4) !important; }
+/* Message preview / secondary body text */
+.adm-dark .adm-t2 { color: #999 !important; }
+/* 3-dot menu button */
+.adm-dark .adm-menu-btn { background: #2a2a2a !important; border-color: rgba(255,255,255,0.1) !important; color: #aaa !important; }
+/* Dropdown menu */
+.adm-dark .adm-dropdown { background: #1e1e1e !important; border-color: rgba(255,255,255,0.1) !important; }
+.adm-dark .adm-dropdown button { color: #ccc !important; }
+.adm-dark .adm-dropdown button:hover { background: rgba(255,255,255,0.06) !important; }

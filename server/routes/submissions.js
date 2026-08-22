@@ -15,19 +15,25 @@ db.query(`
   )
 `).catch(err => console.error('submissions table init:', err))
 
-// GET all — includes tags array per submission
-router.get('/', requireAuth, async (_req, res) => {
+// GET all — tags filtered by visibility rules:
+//   Super admin → all tags on all submissions
+//   Others      → global tags + own personal tags only
+router.get('/', requireAuth, async (req, res) => {
   try {
     const [subs] = await db.query('SELECT * FROM contact_submissions ORDER BY created_at DESC')
-    const [tagRows] = await db.query(`
-      SELECT st.submission_id, t.id, t.name, t.color, t.deleted
+    const isSuper = req.admin?.role === 'super'
+    const tagBase = `
+      SELECT st.submission_id, t.id, t.name, t.color, t.deleted, t.created_by, t.is_personal
       FROM submission_tags st
       JOIN cms_tags t ON st.tag_id = t.id
-    `).catch(() => [[]])
+      WHERE t.deleted = 0`
+    const [tagRows] = isSuper
+      ? await db.query(tagBase).catch(() => [[]])
+      : await db.query(tagBase + ' AND (t.is_personal = 0 OR t.created_by = ?)', [req.admin.username]).catch(() => [[]])
     const tagMap = {}
     for (const r of tagRows) {
       if (!tagMap[r.submission_id]) tagMap[r.submission_id] = []
-      tagMap[r.submission_id].push({ id: r.id, name: r.name, color: r.color, deleted: r.deleted })
+      tagMap[r.submission_id].push({ id: r.id, name: r.name, color: r.color, deleted: r.deleted, created_by: r.created_by, is_personal: r.is_personal })
     }
     res.json(subs.map(s => ({ ...s, tags: tagMap[s.id] || [] })))
   } catch { res.status(500).json({ error: 'Failed to fetch submissions' }) }

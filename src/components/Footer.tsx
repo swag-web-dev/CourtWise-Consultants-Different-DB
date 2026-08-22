@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import logoImg from '../assets/logo.jpg'
 
 const QUICK_LINKS = [
@@ -19,23 +19,47 @@ const SERVICES_QUICK = [
   'Professional Consultancy',
 ]
 
-const SOCIALS = [
-  {
-    label: 'Facebook',
-    href: 'https://www.facebook.com/courtwiseconsultants',
-    icon: <FacebookIcon />,
-    colour: '#1877F2',
-  },
-  {
-    label: 'Instagram',
-    href: 'https://www.instagram.com/courtwiseconsultants',
-    icon: <InstagramIcon />,
-    colour: '#E1306C',
-  },
-]
+type CmsData = Record<string, string>
+
+function g(cms: CmsData, key: string, fallback: string) {
+  return cms[key] || fallback
+}
 
 export default function Footer() {
   const year = new Date().getFullYear()
+  const [cms, setCms] = useState<CmsData>({})
+
+  useEffect(() => {
+    fetch('/api/content')
+      .then(r => r.json())
+      .then(setCms)
+      .catch(() => {})
+  }, [])
+
+  const quote      = g(cms, 'footer.cta.quote',         'Because the right support makes all the difference.')
+  const subtext    = g(cms, 'footer.cta.subtext',       'Free 30-minute telephone enquiry — no obligation.')
+  const phone      = g(cms, 'footer.cta.phone',         '07474 941569')
+  const brandDesc  = g(cms, 'footer.brand.description', 'Expert guidance and practical support for families navigating the family justice system throughout England & Wales.')
+  const c1name     = g(cms, 'footer.contact1.name',     'Samantha Petrides')
+  const c1phone    = g(cms, 'footer.contact1.phone',    '07474 941569')
+  const c2name     = g(cms, 'footer.contact2.name',     'John Marlow')
+  const c2phone    = g(cms, 'footer.contact2.phone',    '07432 346731')
+  const email      = g(cms, 'footer.contact.email',     'courtwise2026@outlook.com')
+  const location   = g(cms, 'footer.contact.location',  'England & Wales')
+  const fbUrl      = g(cms, 'footer.social.facebook',   'https://www.facebook.com/courtwiseconsultants')
+  const igUrl      = g(cms, 'footer.social.instagram',  'https://www.instagram.com/courtwiseconsultants')
+  const disclaimer = g(cms, 'footer.legal.disclaimer',  'CourtWise Consultants is a family court consultancy service, not a law firm. The information provided does not constitute legal advice.')
+
+  const socials = [
+    { label: 'Facebook',  href: fbUrl, icon: <FacebookIcon />,  colour: '#1877F2' },
+    { label: 'Instagram', href: igUrl, icon: <InstagramIcon />, colour: '#E1306C' },
+  ]
+
+  const contacts = [
+    { label: c1name,    val: c1phone, href: `tel:${c1phone.replace(/\s/g,'')}` },
+    { label: c2name,    val: c2phone, href: `tel:${c2phone.replace(/\s/g,'')}` },
+    { label: 'Email',   val: email,   href: `mailto:${email}` },
+  ]
 
   return (
     <footer>
@@ -48,13 +72,13 @@ export default function Footer() {
         }}>
           <div>
             <p style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', color: 'var(--white)', fontSize: '1.1rem', marginBottom: '0.2rem' }}>
-              "Because the right support makes all the difference."
+              "{quote}"
             </p>
             <p style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.7)' }}>
-              Free 30-minute telephone enquiry — no obligation.
+              {subtext}
             </p>
           </div>
-          <a href="tel:07474941569" style={{
+          <a href={`tel:${phone.replace(/\s/g,'')}`} style={{
             display: 'inline-flex', alignItems: 'center', gap: '0.55rem',
             background: 'var(--white)', color: 'var(--rust)',
             padding: '0.75rem 1.6rem', borderRadius: '4px',
@@ -66,7 +90,7 @@ export default function Footer() {
             onMouseLeave={e => { e.currentTarget.style.background = 'var(--white)' }}
           >
             <PhoneCallIcon />
-            Call Now: 07474 941569
+            Call Now: {phone}
           </a>
         </div>
       </div>
@@ -98,7 +122,7 @@ export default function Footer() {
                 </div>
               </div>
               <p style={{ fontSize: '0.83rem', color: 'rgba(255,255,255,0.5)', lineHeight: 1.85, marginBottom: '1.5rem' }}>
-                Expert guidance and practical support for families navigating the family justice system throughout England & Wales.
+                {brandDesc}
               </p>
               <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
                 {['Professional.', 'Compassionate.', 'Trusted.'].map(w => (
@@ -158,11 +182,7 @@ export default function Footer() {
             <div>
               <FooterHeading>Contact Us</FooterHeading>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                {[
-                  { label: 'Samantha Petrides', val: '07474 941569', href: 'tel:07474941569' },
-                  { label: 'John Marlow',       val: '07432 346731', href: 'tel:07432346731' },
-                  { label: 'Email',             val: 'courtwise2026@outlook.com', href: 'mailto:courtwise2026@outlook.com' },
-                ].map(c => (
+                {contacts.map(c => (
                   <div key={c.label}>
                     <div style={{ fontSize: '0.65rem', color: 'rgba(199,138,53,0.75)', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 600, marginBottom: '0.2rem' }}>{c.label}</div>
                     <a href={c.href} style={{
@@ -176,7 +196,7 @@ export default function Footer() {
                 ))}
                 <div>
                   <div style={{ fontSize: '0.65rem', color: 'rgba(199,138,53,0.75)', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 600, marginBottom: '0.2rem' }}>Location</div>
-                  <span style={{ fontSize: '0.83rem', color: 'rgba(255,255,255,0.55)' }}>England & Wales</span>
+                  <span style={{ fontSize: '0.83rem', color: 'rgba(255,255,255,0.55)' }}>{location}</span>
                 </div>
               </div>
             </div>
@@ -188,7 +208,7 @@ export default function Footer() {
                 Follow us for updates, advice and family justice news.
               </p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                {SOCIALS.map(s => (
+                {socials.map(s => (
                   <a key={s.label} href={s.href} target="_blank" rel="noopener noreferrer"
                     style={{
                       display: 'flex', alignItems: 'center', gap: '0.75rem',
@@ -229,7 +249,7 @@ export default function Footer() {
             alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem',
           }}>
             <p style={{ fontSize: '0.73rem', color: 'rgba(255,255,255,0.28)', lineHeight: 1.6, maxWidth: 680 }}>
-              © {year} CourtWise Consultants. All rights reserved. CourtWise Consultants is a family court consultancy service, not a law firm. The information provided does not constitute legal advice.
+              © {year} CourtWise Consultants. All rights reserved. {disclaimer}
             </p>
             <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap' }}>
               {['Privacy Policy', 'Terms & Conditions', 'Disclaimer'].map(l => (
