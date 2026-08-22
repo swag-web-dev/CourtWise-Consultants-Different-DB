@@ -1,20 +1,17 @@
--- Run this once to set up the database
--- mysql -u root -p < setup.sql
-
-CREATE DATABASE IF NOT EXISTS courtwise_cms CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE courtwise_cms;
+﻿-- PostgreSQL setup — run once against your database
+-- psql $DATABASE_URL -f setup.sql
 
 -- ── Content key/value store ──────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS content (
-  id          INT AUTO_INCREMENT PRIMARY KEY,
+  id          SERIAL PRIMARY KEY,
   content_key VARCHAR(255) UNIQUE NOT NULL,
-  value       LONGTEXT,
-  updated_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  value       TEXT,
+  updated_at  TIMESTAMP DEFAULT NOW()
 );
 
 -- ── Admin users ──────────────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS admin_users (
-  id            INT AUTO_INCREMENT PRIMARY KEY,
+  id            SERIAL PRIMARY KEY,
   email         VARCHAR(255) UNIQUE NOT NULL,
   password_hash VARCHAR(255) NOT NULL,
   name          VARCHAR(255),

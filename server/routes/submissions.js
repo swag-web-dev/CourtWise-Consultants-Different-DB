@@ -1,4 +1,4 @@
-const router      = require('express').Router()
+﻿const router      = require('express').Router()
 const db          = require('../db')
 const requireAuth = require('../middleware/auth')
 
@@ -46,7 +46,7 @@ router.post('/', async (req, res) => {
     return res.status(400).json({ error: 'Missing required fields' })
   try {
     await db.query(
-      'INSERT INTO contact_submissions (name, email, phone, service, message) VALUES (?, ?, ?, ?, ?)',
+      'INSERT INTO contact_submissions (name, email, phone, service, message) VALUES ($1, $2, $3, $4, $5)',
       [name.trim(), email?.trim() || null, phone.trim(), service?.trim() || null, message.trim()]
     )
     res.json({ ok: true })
@@ -56,7 +56,7 @@ router.post('/', async (req, res) => {
 // PATCH mark as read
 router.patch('/:id/read', requireAuth, async (req, res) => {
   try {
-    await db.query('UPDATE contact_submissions SET is_read = 1 WHERE id = ?', [req.params.id])
+    await db.query('UPDATE contact_submissions SET is_read = 1 WHERE id = $1', [req.params.id])
     res.json({ ok: true })
   } catch { res.status(500).json({ error: 'Failed to update' }) }
 })
@@ -64,7 +64,7 @@ router.patch('/:id/read', requireAuth, async (req, res) => {
 // PATCH mark as unread
 router.patch('/:id/unread', requireAuth, async (req, res) => {
   try {
-    await db.query('UPDATE contact_submissions SET is_read = 0 WHERE id = ?', [req.params.id])
+    await db.query('UPDATE contact_submissions SET is_read = 0 WHERE id = $1', [req.params.id])
     res.json({ ok: true })
   } catch { res.status(500).json({ error: 'Failed to update' }) }
 })
@@ -72,7 +72,7 @@ router.patch('/:id/unread', requireAuth, async (req, res) => {
 // DELETE submission
 router.delete('/:id', requireAuth, async (req, res) => {
   try {
-    await db.query('DELETE FROM contact_submissions WHERE id = ?', [req.params.id])
+    await db.query('DELETE FROM contact_submissions WHERE id = $1', [req.params.id])
     res.json({ ok: true })
   } catch { res.status(500).json({ error: 'Failed to delete' }) }
 })

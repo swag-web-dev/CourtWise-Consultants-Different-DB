@@ -1,4 +1,4 @@
-const router      = require('express').Router()
+﻿const router      = require('express').Router()
 const db          = require('../db')
 const requireAuth = require('../middleware/auth')
 
@@ -111,7 +111,7 @@ router.patch('/:id', requireAuth, async (req, res) => {
 router.delete('/:id', requireAuth, async (req, res) => {
   if (!isFullAdmin(req)) return res.status(403).json({ error: 'Only admins can delete tags' })
   try {
-    await db.query('UPDATE cms_tags SET deleted = 1 WHERE id = ?', [req.params.id])
+    await db.query('UPDATE cms_tags SET deleted = 1 WHERE id = $1', [req.params.id])
     res.json({ ok: true })
   } catch { res.status(500).json({ error: 'Failed to delete tag' }) }
 })
