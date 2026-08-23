@@ -212,3 +212,108 @@ html, body { overflow-x: hidden; }
 .adm-dark .adm-dropdown { background: #1e1e1e !important; border-color: rgba(255,255,255,0.1) !important; }
 .adm-dark .adm-dropdown button { color: #ccc !important; }
 .adm-dark .adm-dropdown button:hover { background: rgba(255,255,255,0.06) !important; }
+
+/* ─── Admin panel responsive layout ─────────────────────── */
+
+/* Hamburger: hidden on desktop, visible on mobile/tablet */
+.adm-hamburger {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.12);
+  color: rgba(255,255,255,0.8);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s;
+}
+.adm-hamburger:hover { background: rgba(255,255,255,0.12) !important; }
+
+/* Sidebar — base (desktop) */
+.adm-sidebar {
+  transition: transform 0.26s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Backdrop overlay for mobile drawer */
+.adm-drawer-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.55);
+  z-index: 299;
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+
+/* ── Mobile / tablet (< 1024 px) ── */
+@media (max-width: 1023px) {
+  /* Show hamburger */
+  .adm-hamburger { display: flex; }
+
+  /* Sidebar becomes a fixed slide-over drawer */
+  .adm-sidebar {
+    position: fixed !important;
+    top: 62px;
+    left: 0;
+    bottom: 0;
+    bottom: max(0px, env(safe-area-inset-bottom));
+    z-index: 300;
+    transform: translateX(-100%);
+    box-shadow: 6px 0 32px rgba(0,0,0,0.55);
+  }
+  .adm-sidebar.adm-open {
+    transform: translateX(0);
+  }
+
+  /* Show backdrop when drawer is open */
+  .adm-drawer-overlay { display: block; top: 62px; }
+
+  /* Condense header: hide "ADMIN PANEL" subtitle and name text on narrow screens */
+  .adm-brand-sub  { display: none; }
+  .adm-name-text  { display: none; }
+  .adm-btn-text   { display: none; }
+
+  /* Hide sign-out button on mobile — logo tap / back-to-site is enough */
+  .adm-signout-btn { display: none !important; }
+}
+
+/* ── iPhone widths (≤ 480 px): hide brand name, keep only logo ── */
+@media (max-width: 480px) {
+  .adm-brand-name { display: none; }
+}
+
+/* ── Tablet only (640–1023 px): show name, hide btn text ── */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .adm-name-text { display: inline; }
+}
+
+/* ── Desktop (≥ 1024 px) ── */
+@media (min-width: 1024px) {
+  .adm-sidebar {
+    position: relative !important;
+    transform: none !important;
+  }
+}
+
+/* ── Safe area insets (Dynamic Island, notches) ── */
+.adm-header-safe {
+  padding-left:  max(1.5rem, env(safe-area-inset-left));
+  padding-right: max(1.5rem, env(safe-area-inset-right));
+  /* top handled by padding-top on header */
+}
+.adm-sidebar-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* ── Minimum touch targets in sidebar ── */
+.adm-sidebar button,
+.adm-sidebar a { min-height: 44px; }
+
+/* ── Prevent horizontal scroll site-wide ── */
+.adm-layout { overflow-x: hidden; }
+
+/* ── Dark mode: green text → readable light green ── */
+.adm-dark .adm-green-txt { color: #c8c8c8 !important; }

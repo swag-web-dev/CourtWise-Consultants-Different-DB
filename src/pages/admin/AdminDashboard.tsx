@@ -73,6 +73,7 @@ export default function AdminDashboard() {
 
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('cw_dark_mode') === '1')
   function toggleDark() { setDarkMode(d => { const n = !d; localStorage.setItem('cw_dark_mode', n ? '1' : '0'); return n }) }
+  const [drawerOpen, setDrawerOpen] = useState(false)
 
   const [activeMode,     setActiveMode]     = useState<ActiveMode>(null)
   const [formsOpen,      setFormsOpen]      = useState(false)
@@ -521,29 +522,77 @@ export default function AdminDashboard() {
     letterSpacing: '0.15em', textTransform: 'uppercase' as const, transition: 'background 0.15s',
   })
 
+  if (!isSuperAdmin && !canForms && !canPageEditor && !canAccounts) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f4f1ec' }}>
+        <div style={{ background: '#fff', borderRadius: 8, boxShadow: '0 4px 32px rgba(0,0,0,0.10)', padding: '2.5rem 2.25rem', width: '100%', maxWidth: 400, textAlign: 'center' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '2rem', justifyContent: 'center' }}>
+            <div style={{ width: 48, height: 48, borderRadius: '50%', flexShrink: 0, background: '#f2e8d8', overflow: 'hidden', border: '2px solid rgba(199,138,53,0.4)' }}>
+              <img src={logoSq} alt="logo" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+            </div>
+            <div style={{ textAlign: 'left' }}>
+              <div style={{ fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: '1.1rem' }}>
+                <span style={{ color: '#063E2D' }}>Court</span>
+                <span style={{ color: '#C78A35' }}>Wise</span>
+              </div>
+              <div style={{ fontSize: '0.65rem', letterSpacing: '0.18em', color: '#888', textTransform: 'uppercase' }}>Admin Panel</div>
+            </div>
+          </div>
+          <div style={{ width: 52, height: 52, borderRadius: '50%', background: '#fef2f0', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.25rem' }}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#A9340B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          </div>
+          <h1 style={{ fontFamily: 'Georgia, serif', fontSize: '1.2rem', color: '#1a1a1a', margin: '0 0 0.5rem', fontWeight: 700 }}>No Permissions</h1>
+          <p style={{ fontSize: '0.88rem', color: '#888', margin: '0 0 1.75rem', lineHeight: 1.6 }}>Your account has not been granted access to any part of the admin panel. Please contact a super admin.</p>
+          <button onClick={() => {
+              localStorage.removeItem('cw_admin_token')
+              localStorage.removeItem('cw_admin_name')
+              localStorage.removeItem('cw_admin_username')
+              localStorage.removeItem('cw_admin_email')
+              localStorage.removeItem('cw_admin_role')
+              localStorage.removeItem('cw_admin_permissions')
+              sessionStorage.removeItem('cw_admin_session')
+              navigate('/')
+            }}
+            style={{ width: '100%', padding: '0.85rem', background: '#063E2D', color: '#fff', border: 'none', borderRadius: 5, fontSize: '0.875rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', cursor: 'pointer' }}
+            onMouseEnter={e => e.currentTarget.style.background = '#0a5538'}
+            onMouseLeave={e => e.currentTarget.style.background = '#063E2D'}>
+            Back to Main Site
+          </button>
+        </div>
+      </div>
+    )
+  }
+
   return (
-    <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif', overflow: 'hidden' }}>
+    <div className="adm-layout" style={{ height: '100svh', display: 'flex', flexDirection: 'column', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif', overflow: 'hidden' }}>
 
       {/* ── Header ── */}
-      <header style={{ height: 62, background: '#0a2d1e', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 1.5rem', zIndex: 100, borderBottom: '1px solid rgba(255,255,255,0.07)', boxShadow: '0 2px 16px rgba(0,0,0,0.3)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
+      <header className="adm-header-safe" style={{ height: 62, minHeight: 62, background: '#0a2d1e', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 1.5rem', zIndex: 100, borderBottom: '1px solid rgba(255,255,255,0.07)', boxShadow: '0 2px 16px rgba(0,0,0,0.3)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+          {/* Hamburger — hidden on desktop via CSS */}
+          <button className="adm-hamburger" onClick={() => setDrawerOpen(o => !o)} aria-label="Toggle menu">
+            {drawerOpen
+              ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              : <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            }
+          </button>
           <div style={{ width: 44, height: 44, borderRadius: '50%', flexShrink: 0, background: '#f2e8d8', overflow: 'hidden', border: '2px solid rgba(199,138,53,0.5)' }}>
             <img src={logoSq} alt="CourtWise" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
           </div>
           <div>
-            <div style={{ fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: '1.12rem', lineHeight: 1.1 }}>
+            <div className="adm-brand-name" style={{ fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: '1.12rem', lineHeight: 1.1 }}>
               <span style={{ color: '#fff' }}>Court</span><span style={{ color: '#C78A35' }}>Wise</span>
             </div>
-            <div style={{ fontSize: '0.57rem', color: 'rgba(255,255,255,0.32)', letterSpacing: '0.2em', textTransform: 'uppercase', marginTop: 2 }}>Admin Panel</div>
+            <div className="adm-brand-sub" style={{ fontSize: '0.57rem', color: 'rgba(255,255,255,0.32)', letterSpacing: '0.2em', textTransform: 'uppercase', marginTop: 2 }}>Admin Panel</div>
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.3rem 0.7rem 0.3rem 0.35rem', background: 'rgba(255,255,255,0.06)', borderRadius: 20, border: '1px solid rgba(255,255,255,0.09)' }}>
             <div style={{ width: 27, height: 27, borderRadius: '50%', background: 'linear-gradient(135deg, #C78A35 0%, #9a6420 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.62rem', fontWeight: 700, color: '#fff', flexShrink: 0 }}>{initials}</div>
-            <span style={{ fontSize: '0.74rem', color: 'rgba(255,255,255,0.62)', fontWeight: 500, whiteSpace: 'nowrap' }}>{adminName}</span>
+            <span className="adm-name-text" style={{ fontSize: '0.74rem', color: 'rgba(255,255,255,0.62)', fontWeight: 500, whiteSpace: 'nowrap' }}>{adminName}</span>
           </div>
           <button onClick={toggleDark} title={darkMode ? 'Light mode' : 'Dark mode'}
-            style={{ width: 34, height: 34, borderRadius: '50%', border: '1px solid rgba(255,255,255,0.14)', background: darkMode ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.05)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, transition: 'background 0.15s' }}
+            style={{ width: 44, height: 44, borderRadius: '50%', border: '1px solid rgba(255,255,255,0.14)', background: darkMode ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.05)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, transition: 'background 0.15s' }}
             onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.14)'}
             onMouseLeave={e => e.currentTarget.style.background = darkMode ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.05)'}>
             {darkMode
@@ -552,12 +601,13 @@ export default function AdminDashboard() {
             }
           </button>
 
-          <a href="/" target="_blank" rel="noopener" style={{ display: 'flex', alignItems: 'center', gap: '0.38rem', fontSize: '0.72rem', color: 'rgba(255,255,255,0.58)', border: '1px solid rgba(255,255,255,0.11)', padding: '0.36rem 0.78rem', borderRadius: 6, textDecoration: 'none', background: 'rgba(255,255,255,0.04)', whiteSpace: 'nowrap' }}
+          <button onClick={() => navigate('/')}
+            style={{ display: 'flex', alignItems: 'center', gap: '0.38rem', fontSize: '0.72rem', color: 'rgba(255,255,255,0.58)', border: '1px solid rgba(255,255,255,0.11)', padding: '0.36rem 0.78rem', borderRadius: 6, background: 'rgba(255,255,255,0.04)', whiteSpace: 'nowrap', minHeight: 44, boxSizing: 'border-box', cursor: 'pointer' }}
             onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.09)'; e.currentTarget.style.color = '#fff' }}
             onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.04)'; e.currentTarget.style.color = 'rgba(255,255,255,0.58)' }}>
-            <ExternalIcon /> View site
-          </a>
-          <button onClick={() => {
+            <ExternalIcon /> <span className="adm-btn-text">View site</span>
+          </button>
+          <button className="adm-signout-btn" onClick={() => {
             localStorage.removeItem('cw_admin_token')
             localStorage.removeItem('cw_admin_name')
             localStorage.removeItem('cw_admin_username')
@@ -565,19 +615,24 @@ export default function AdminDashboard() {
             localStorage.removeItem('cw_admin_role')
             navigate('/admin')
           }}
-            style={{ display: 'flex', alignItems: 'center', gap: '0.38rem', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.11)', color: 'rgba(255,255,255,0.52)', padding: '0.36rem 0.78rem', borderRadius: 6, cursor: 'pointer', fontSize: '0.72rem', whiteSpace: 'nowrap' }}
+            style={{ display: 'flex', alignItems: 'center', gap: '0.38rem', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.11)', color: 'rgba(255,255,255,0.52)', padding: '0.36rem 0.78rem', borderRadius: 6, cursor: 'pointer', fontSize: '0.72rem', whiteSpace: 'nowrap', minHeight: 44, boxSizing: 'border-box' }}
             onMouseEnter={e => { e.currentTarget.style.background = 'rgba(184,74,40,0.18)'; e.currentTarget.style.color = '#f09080' }}
             onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.04)'; e.currentTarget.style.color = 'rgba(255,255,255,0.52)' }}>
-            <LogoutIcon /> Sign out
+            <LogoutIcon /> <span className="adm-btn-text">Sign out</span>
           </button>
         </div>
       </header>
 
       {/* ── Body ── */}
-      <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
+      <div style={{ flex: 1, display: 'flex', overflow: 'hidden', position: 'relative' }}>
+
+        {/* Mobile drawer backdrop */}
+        {drawerOpen && <div className="adm-drawer-overlay" onClick={() => setDrawerOpen(false)} />}
 
         {/* ── Sidebar ── */}
-        <aside style={{ width: 242, flexShrink: 0, background: '#0d2318', display: 'flex', flexDirection: 'column', overflow: 'hidden', borderRight: '1px solid rgba(255,255,255,0.05)' }}>
+        <aside className={`adm-sidebar${drawerOpen ? ' adm-open' : ''}`}
+          style={{ width: 242, flexShrink: 0, background: '#0d2318', display: 'flex', flexDirection: 'column', overflow: 'hidden', borderRight: '1px solid rgba(255,255,255,0.05)' }}
+          onClick={e => { if (window.innerWidth < 1024 && (e.target as Element).closest('button,a')) setDrawerOpen(false) }}>
           <div style={{ flex: 1, overflowY: 'auto', paddingBottom: '1rem' }}>
 
             {/* Accounts (super admin or accounts permission) */}
@@ -714,7 +769,7 @@ export default function AdminDashboard() {
 
           {/* Bottom pinned — super admin only */}
           {isSuperAdmin && (
-            <div style={{ borderTop: '1px solid rgba(255,255,255,0.07)', display: 'flex', flexDirection: 'column', gap: 0 }}>
+            <div className="adm-sidebar-safe" style={{ borderTop: '1px solid rgba(255,255,255,0.07)', display: 'flex', flexDirection: 'column', gap: 0 }}>
               <button onClick={openLoginActivity} style={sideBtn(activeMode === 'login-activity')}
                 onMouseEnter={e => { if (activeMode !== 'login-activity') e.currentTarget.style.background = 'rgba(255,255,255,0.03)' }}
                 onMouseLeave={e => { if (activeMode !== 'login-activity') e.currentTarget.style.background = 'transparent' }}>
@@ -849,7 +904,7 @@ export default function AdminDashboard() {
                                       onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
                                       <span style={{ width: 10, height: 10, borderRadius: '50%', background: tag.color, flexShrink: 0 }} />
                                       {tag.name}
-                                      {active && <span style={{ marginLeft: 'auto', color: '#063E2D', fontSize: '0.75rem' }}>✓</span>}
+                                      {active && <span className="adm-green-txt" style={{ marginLeft: 'auto', color: '#063E2D', fontSize: '0.75rem' }}>✓</span>}
                                     </button>
                                   )
                                 })}
@@ -904,7 +959,7 @@ export default function AdminDashboard() {
                     ].map(item => (
                       <div key={item.label} className="adm-card" style={{ background: '#fff', border: '1px solid #e0dbd3', borderRadius: 8, padding: '1rem 1.25rem' }}>
                         <div style={{ fontSize: '0.62rem', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#999', marginBottom: '0.35rem' }}>{item.label}</div>
-                        {item.href ? <a href={item.href} style={{ fontSize: '0.9rem', fontWeight: 600, color: '#063E2D', textDecoration: 'none' }}>{item.value}</a>
+                        {item.href ? <a href={item.href} className="adm-green-txt" style={{ fontSize: '0.9rem', fontWeight: 600, color: '#063E2D', textDecoration: 'none' }}>{item.value}</a>
                           : <span style={{ fontSize: '0.88rem', color: '#444' }}>{item.value}</span>}
                       </div>
                     ))}
@@ -928,7 +983,7 @@ export default function AdminDashboard() {
                       📞 Call {selectedSub.name.split(' ')[0]}
                     </a>
                     {selectedSub.email && (
-                      <a href={`mailto:${selectedSub.email}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.65rem 1.25rem', background: '#fff', color: '#063E2D', border: '1px solid #c0bdb8', borderRadius: 6, fontSize: '0.8rem', fontWeight: 600, textDecoration: 'none' }}>
+                      <a href={`mailto:${selectedSub.email}`} className="adm-green-txt" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.65rem 1.25rem', background: '#fff', color: '#063E2D', border: '1px solid #c0bdb8', borderRadius: 6, fontSize: '0.8rem', fontWeight: 600, textDecoration: 'none' }}>
                         ✉ Email {selectedSub.name.split(' ')[0]}
                       </a>
                     )}
@@ -1104,7 +1159,7 @@ export default function AdminDashboard() {
                   )}
 
                   {settingsError && <p style={{ fontSize: '0.8rem', color: '#A9340B', background: '#fef2f0', padding: '0.45rem 0.75rem', borderRadius: 5, margin: 0 }}>{settingsError}</p>}
-                  {settingsSaved && <p style={{ fontSize: '0.82rem', color: '#063E2D', background: 'rgba(6,62,45,0.07)', padding: '0.45rem 0.75rem', borderRadius: 5, margin: 0 }}>Profile saved.</p>}
+                  {settingsSaved && <p className="adm-green-txt" style={{ fontSize: '0.82rem', color: '#063E2D', background: 'rgba(6,62,45,0.07)', padding: '0.45rem 0.75rem', borderRadius: 5, margin: 0 }}>Profile saved.</p>}
 
                   <div style={{ display: 'flex', gap: '0.6rem' }}>
                     {settingsProfileOtpNeeded && (
@@ -1126,7 +1181,7 @@ export default function AdminDashboard() {
                 <div className="adm-card adm-card-read" style={{ background: '#fff', borderRadius: 10, border: '1px solid #e8e4de', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                   <div style={{ fontSize: '0.62rem', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#C78A35' }}>Change Password</div>
 
-                  {settingsPassSuccess && <p style={{ fontSize: '0.82rem', color: '#063E2D', background: 'rgba(6,62,45,0.07)', padding: '0.55rem 0.85rem', borderRadius: 6, margin: 0 }}>Password changed successfully.</p>}
+                  {settingsPassSuccess && <p className="adm-green-txt" style={{ fontSize: '0.82rem', color: '#063E2D', background: 'rgba(6,62,45,0.07)', padding: '0.55rem 0.85rem', borderRadius: 6, margin: 0 }}>Password changed successfully.</p>}
 
                   {!settingsChangingPass ? (
                     <button onClick={() => { setSettingsChangingPass(true); setSettingsPassError(''); sendSettingsOtp() }}
@@ -1283,7 +1338,7 @@ export default function AdminDashboard() {
                 </div>
                 <p className="adm-t1" style={{ fontSize: '1rem', fontWeight: 600, color: '#1a1a1a', marginBottom: '0.5rem' }}>Select a section</p>
                 <p style={{ fontSize: '0.83rem', color: '#888', lineHeight: 1.7 }}>
-                  Open <strong style={{ color: '#063E2D' }}>Forms</strong> to read enquiries, or <strong style={{ color: '#063E2D' }}>Page Editor</strong> to edit site content.
+                  Open <strong className="adm-green-txt" style={{ color: '#063E2D' }}>Forms</strong> to read enquiries, or <strong className="adm-green-txt" style={{ color: '#063E2D' }}>Page Editor</strong> to edit site content.
                 </p>
               </div>
             </div>
@@ -1299,7 +1354,7 @@ export default function AdminDashboard() {
 
             {/* Header */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1.1rem 1.5rem', borderBottom: '1px solid #f0ece5', flexShrink: 0 }}>
-              <h3 style={{ fontFamily: 'Georgia, serif', fontSize: '1.05rem', color: '#063E2D', margin: 0 }}>Tag Management</h3>
+              <h3 className="adm-green-txt" style={{ fontFamily: 'Georgia, serif', fontSize: '1.05rem', color: '#063E2D', margin: 0 }}>Tag Management</h3>
               <button onClick={() => setShowTagManager(false)} style={{ background: 'none', border: 'none', fontSize: '1.1rem', cursor: 'pointer', color: '#999', padding: '0.1rem 0.3rem', lineHeight: 1 }}>✕</button>
             </div>
 
@@ -1500,7 +1555,7 @@ export default function AdminDashboard() {
           onClick={e => { if (e.target === e.currentTarget) setShowCreateAccount(false) }}>
           <div className="adm-card adm-card-read" style={{ background: '#fff', borderRadius: 12, width: 440, boxShadow: '0 8px 48px rgba(0,0,0,0.22)', overflow: 'hidden' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1.1rem 1.5rem', borderBottom: '1px solid #f0ece5' }}>
-              <h3 style={{ fontFamily: 'Georgia, serif', fontSize: '1.05rem', color: '#063E2D', margin: 0 }}>Create Admin Account</h3>
+              <h3 className="adm-green-txt" style={{ fontFamily: 'Georgia, serif', fontSize: '1.05rem', color: '#063E2D', margin: 0 }}>Create Admin Account</h3>
               <button onClick={() => setShowCreateAccount(false)} style={{ background: 'none', border: 'none', fontSize: '1.1rem', cursor: 'pointer', color: '#999', padding: '0.1rem 0.3rem', lineHeight: 1 }}>✕</button>
             </div>
 
@@ -1711,9 +1766,9 @@ export default function AdminDashboard() {
                   const setAll = (on: boolean) => applyPermChange(on ? allPerms : [])
                   const chip = (on: boolean, clickable: boolean, gold = false): React.CSSProperties => ({
                     padding: '0.32rem 0.75rem', borderRadius: 20, whiteSpace: 'nowrap', fontSize: '0.75rem', fontWeight: 600,
-                    border: `1.5px solid ${on ? (gold ? 'rgba(169,52,11,0.4)' : 'rgba(6,62,45,0.35)') : '#e0dbd3'}`,
-                    background: on ? (gold ? 'rgba(169,52,11,0.1)' : 'rgba(6,62,45,0.07)') : '#f9f8f7',
-                    color: on ? (gold ? '#A9340B' : '#063E2D') : '#aaa',
+                    border: `1.5px solid ${on ? (gold ? '#A9340B' : '#063E2D') : '#e0dbd3'}`,
+                    background: on ? (gold ? 'rgba(169,52,11,0.13)' : '#063E2D') : (darkMode ? 'rgba(255,255,255,0.05)' : '#f9f8f7'),
+                    color: on ? (gold ? '#A9340B' : '#fff') : '#aaa',
                     cursor: clickable ? 'pointer' : 'default',
                     opacity: clickable ? 1 : 0.65,
                     display: 'flex', alignItems: 'center', gap: '0.3rem',
@@ -1747,7 +1802,7 @@ export default function AdminDashboard() {
 
                 {/* Change password — super admin only */}
                 {isSuperAdmin && infoPassSuccess && (
-                  <p style={{ fontSize: '0.82rem', color: '#063E2D', background: 'rgba(6,62,45,0.07)', padding: '0.55rem 0.85rem', borderRadius: 6, margin: 0 }}>Password changed successfully.</p>
+                  <p className="adm-green-txt" style={{ fontSize: '0.82rem', color: '#063E2D', background: 'rgba(6,62,45,0.07)', padding: '0.55rem 0.85rem', borderRadius: 6, margin: 0 }}>Password changed successfully.</p>
                 )}
 
                 {isSuperAdmin && (
@@ -1817,7 +1872,7 @@ export default function AdminDashboard() {
                 {isSuperAdmin && infoModalAcc.role !== 'super' && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
                     {infoEditError && <p style={{ fontSize: '0.8rem', color: '#A9340B', background: '#fef2f0', padding: '0.45rem 0.75rem', borderRadius: 5, margin: 0 }}>{infoEditError}</p>}
-                    {infoEditSaved && <p style={{ fontSize: '0.82rem', color: '#063E2D', background: 'rgba(6,62,45,0.07)', padding: '0.45rem 0.75rem', borderRadius: 5, margin: 0 }}>Profile saved.</p>}
+                    {infoEditSaved && <p className="adm-green-txt" style={{ fontSize: '0.82rem', color: '#063E2D', background: 'rgba(6,62,45,0.07)', padding: '0.45rem 0.75rem', borderRadius: 5, margin: 0 }}>Profile saved.</p>}
                     <button onClick={() => saveAccountProfile(infoModalAcc.id)} disabled={infoEditSaving}
                       style={{ padding: '0.72rem', background: infoEditSaving ? '#aaa' : '#063E2D', border: 'none', borderRadius: 8, cursor: infoEditSaving ? 'not-allowed' : 'pointer', fontSize: '0.88rem', fontWeight: 600, color: '#fff', transition: 'background 0.15s' }}
                       onMouseEnter={e => { if (!infoEditSaving) e.currentTarget.style.background = '#0a5538' }}

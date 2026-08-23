@@ -30,7 +30,7 @@ export default function AdminLogin() {
       const res  = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password, deviceToken: localStorage.getItem('cw_device_token') || '' }),
+        body: JSON.stringify({ username, password, deviceToken: localStorage.getItem(`cw_device_token_${username}`) || '' }),
       })
       const data = await res.json()
       if (!res.ok) { setError(data.error || 'Login failed'); return }
@@ -95,7 +95,7 @@ export default function AdminLogin() {
     localStorage.setItem('cw_admin_email',    data.email || '')
     localStorage.setItem('cw_admin_role',        data.role || '')
     localStorage.setItem('cw_admin_permissions', data.permissions || '')
-    if (data.deviceToken) localStorage.setItem('cw_device_token', data.deviceToken)
+    if (data.deviceToken && data.username) localStorage.setItem(`cw_device_token_${data.username}`, data.deviceToken)
     navigate('/admin/dashboard')
   }
 

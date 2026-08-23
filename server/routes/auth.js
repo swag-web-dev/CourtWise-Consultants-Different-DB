@@ -175,15 +175,9 @@ router.post('/login', async (req, res) => {
     await db.query('DELETE FROM otp_codes WHERE username = ?', [user.username])
     await db.query('INSERT INTO otp_codes (username, code, expires_at) VALUES (?, ?, ?)', [user.username, code, expiresAt])
 
-    try {
-      await sendOtpEmail(code, user.email || process.env.GMAIL_USER)
-    } catch (mailErr) {
-      console.error('2FA email error:', mailErr.message)
-      return res.status(500).json({ error: `Could not send verification email: ${mailErr.message}` })
-    }
-
     const dest = user.email || process.env.GMAIL_USER || 'your configured email'
-    return res.json({ step: 'otp', message: `Verification code sent to ${dest}` })
+    res.json({ step: 'otp', message: `Verification code sent to ${dest}` })
+    sendOtpEmail(code, user.email || process.env.GMAIL_USER).catch(err => console.error('2FA email error:', err.message))
   } catch (err) {
     console.error(err)
     res.status(500).json({ error: 'Server error' })
