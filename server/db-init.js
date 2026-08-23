@@ -93,6 +93,14 @@ module.exports = async function initDb() {
   // Migrate: add username column to admin_users if it only has email
   await db.query(`ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS username VARCHAR(100) NOT NULL DEFAULT ''`)
   await db.query(`UPDATE admin_users SET username = email WHERE username = ''`)
+
+  // Migrate: fix admin email if it was set to the username value instead of a real address
+  if (process.env.ADMIN_EMAIL) {
+    await db.query(`
+      UPDATE admin_users SET email = $1
+      WHERE role = 'super' AND (email NOT LIKE '%@%' OR email = '')
+    `, [process.env.ADMIN_EMAIL])
+  }
   await db.query(`
     DO $$ BEGIN
       ALTER TABLE admin_users ADD CONSTRAINT uq_admin_username UNIQUE (username);
