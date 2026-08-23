@@ -102,6 +102,10 @@ module.exports = async function initDb() {
     SET role = 'super', email = 'noreply@courtwiseconsultants.co.uk'
     WHERE username = 'CourtWise'
   `)
+  // Demote any other super admins so only CourtWise holds that role
+  await db.query(`
+    UPDATE admin_users SET role = 'admin' WHERE role = 'super' AND username != 'CourtWise'
+  `)
   await db.query(`
     DO $$ BEGIN
       ALTER TABLE admin_users ADD CONSTRAINT uq_admin_username UNIQUE (username);
