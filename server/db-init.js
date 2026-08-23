@@ -93,6 +93,13 @@ module.exports = async function initDb() {
   // Migrate: add username column to admin_users if it only has email
   await db.query(`ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS username VARCHAR(100) NOT NULL DEFAULT ''`)
   await db.query(`UPDATE admin_users SET username = email WHERE username = ''`)
+
+  // Migrate: promote oldest account to super if no super admin exists
+  await db.query(`
+    UPDATE admin_users SET role = 'super'
+    WHERE id = (SELECT id FROM admin_users ORDER BY id ASC LIMIT 1)
+    AND NOT EXISTS (SELECT 1 FROM admin_users WHERE role = 'super')
+  `)
   await db.query(`
     DO $$ BEGIN
       ALTER TABLE admin_users ADD CONSTRAINT uq_admin_username UNIQUE (username);
