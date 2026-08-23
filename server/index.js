@@ -17,6 +17,10 @@ app.use('/api/tags',        require('./routes/tags'))
 
 app.get('/api/health', (_req, res) => res.json({ status: 'ok' }))
 
+const distPath = path.join(__dirname, '..', 'dist')
+app.use(express.static(distPath))
+app.get('*', (_req, res) => res.sendFile(path.join(distPath, 'index.html')))
+
 process.on('uncaughtException',      err => console.error('[uncaughtException]', err))
 process.on('unhandledRejection', (reason) => console.error('[unhandledRejection]', reason))
 
