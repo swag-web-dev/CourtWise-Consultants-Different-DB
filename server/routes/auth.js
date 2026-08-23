@@ -7,28 +7,6 @@ const nodemailer  = require('nodemailer')
 const db          = require('../db')
 const requireAuth = require('../middleware/auth')
 
-// Auto-create tables
-db.query(`
-  CREATE TABLE IF NOT EXISTS trusted_devices (
-    id           INT AUTO_INCREMENT PRIMARY KEY,
-    username     VARCHAR(100) NOT NULL,
-    device_token VARCHAR(128) NOT NULL,
-    created_at   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE KEY uq_device (username, device_token)
-  )
-`).catch(err => console.error('trusted_devices init:', err))
-
-db.query(`
-  CREATE TABLE IF NOT EXISTS login_history (
-    id         INT AUTO_INCREMENT PRIMARY KEY,
-    username   VARCHAR(100) NOT NULL,
-    ip         VARCHAR(64)  NOT NULL,
-    country    VARCHAR(100) NOT NULL DEFAULT '',
-    city       VARCHAR(100) NOT NULL DEFAULT '',
-    created_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
-  )
-`).catch(err => console.error('login_history init:', err))
-
 function requireSuper(req, res, next) {
   if (req.admin?.role !== 'super') return res.status(403).json({ error: 'Forbidden' })
   next()
@@ -76,7 +54,6 @@ function isPrivateIp(ip) {
 async function lookupGeo(ip) {
   let clean = (ip || '').startsWith('::ffff:') ? ip.slice(7) : (ip || '')
 
-  // For local/private IPs, use the machine's actual public IP
   if (isPrivateIp(clean)) {
     clean = await httpGet('http://api.ipify.org')
     if (!clean) return { country: '', city: '' }
@@ -93,7 +70,7 @@ async function recordLogin(username, ip) {
   try {
     const geo = await lookupGeo(ip)
     await db.query(
-      'INSERT INTO login_history (username, ip, country, city) VALUES (?, ?, ?, ?)',
+      'INSERT INTO login_history (username, ip, country, city) VALUES ($1, $2, $3, $4)',
       [username, ip, geo.country, geo.city]
     )
   } catch (err) { console.error('recordLogin:', err.message) }
@@ -143,7 +120,7 @@ router.post('/login', async (req, res) => {
   if (!username || !password) return res.status(400).json({ error: 'Username and password required' })
 
   try {
-    const [rows] = await db.query('SELECT * FROM admin_users WHERE username = ?', [username])
+    const [rows] = await db.query('SELECT * FROM admin_users WHERE username = $1', [username])
     const user = rows[0]
     if (!user) return res.status(401).json({ error: 'Invalid credentials' })
 
@@ -152,10 +129,9 @@ router.post('/login', async (req, res) => {
 
     const clientIp = getClientIp(req)
 
-    // Trusted device check (device token stored in browser)
     if (deviceToken) {
       const [trusted] = await db.query(
-        'SELECT id FROM trusted_devices WHERE username = ? AND device_token = ?',
+        'SELECT id FROM trusted_devices WHERE username = $1 AND device_token = $2',
         [user.username, String(deviceToken)]
       )
       if (trusted.length > 0) {
@@ -169,11 +145,10 @@ router.post('/login', async (req, res) => {
       }
     }
 
-    // Unknown/new device — require 2FA
     const code = generateOtp()
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000)
-    await db.query('DELETE FROM otp_codes WHERE username = ?', [user.username])
-    await db.query('INSERT INTO otp_codes (username, code, expires_at) VALUES (?, ?, ?)', [user.username, code, expiresAt])
+    await db.query('DELETE FROM otp_codes WHERE username = $1', [user.username])
+    await db.query('INSERT INTO otp_codes (username, code, expires_at) VALUES ($1, $2, $3)', [user.username, code, expiresAt])
 
     const dest = user.email || process.env.GMAIL_USER || 'your configured email'
     res.json({ step: 'otp', message: `Verification code sent to ${dest}` })
@@ -191,22 +166,21 @@ router.post('/verify-otp', async (req, res) => {
 
   try {
     const [rows] = await db.query(
-      'SELECT * FROM otp_codes WHERE username = ? AND code = ? AND expires_at > NOW()',
+      'SELECT * FROM otp_codes WHERE username = $1 AND code = $2 AND expires_at > NOW()',
       [username, String(otp).trim()]
     )
     if (!rows[0]) return res.status(401).json({ error: 'Invalid or expired code' })
 
-    await db.query('DELETE FROM otp_codes WHERE id = ?', [rows[0].id])
+    await db.query('DELETE FROM otp_codes WHERE id = $1', [rows[0].id])
 
-    const [users] = await db.query('SELECT * FROM admin_users WHERE username = ?', [username])
+    const [users] = await db.query('SELECT * FROM admin_users WHERE username = $1', [username])
     const user = users[0]
     if (!user) return res.status(401).json({ error: 'Account not found' })
 
-    // Trust this device for future logins
     const clientIp = getClientIp(req)
     const newDeviceToken = generateDeviceToken()
     await db.query(
-      'INSERT INTO trusted_devices (username, device_token) VALUES (?, ?)',
+      'INSERT INTO trusted_devices (username, device_token) VALUES ($1, $2)',
       [username, newDeviceToken]
     )
     recordLogin(user.username, clientIp)
@@ -229,11 +203,11 @@ router.post('/resend-otp', async (req, res) => {
   if (!username) return res.status(400).json({ error: 'Username required' })
 
   try {
-    const [users] = await db.query('SELECT * FROM admin_users WHERE username = ?', [username])
+    const [users] = await db.query('SELECT * FROM admin_users WHERE username = $1', [username])
     if (!users[0]) return res.status(404).json({ error: 'Account not found' })
 
     const [recent] = await db.query(
-      'SELECT created_at FROM otp_codes WHERE username = ? AND created_at > DATE_SUB(NOW(), INTERVAL 60 SECOND)',
+      "SELECT created_at FROM otp_codes WHERE username = $1 AND created_at > NOW() - INTERVAL '60 seconds'",
       [username]
     )
     if (recent.length > 0) return res.status(429).json({ error: 'Please wait before requesting a new code' })
@@ -241,8 +215,8 @@ router.post('/resend-otp', async (req, res) => {
     const user = users[0]
     const code = generateOtp()
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000)
-    await db.query('DELETE FROM otp_codes WHERE username = ?', [username])
-    await db.query('INSERT INTO otp_codes (username, code, expires_at) VALUES (?, ?, ?)', [username, code, expiresAt])
+    await db.query('DELETE FROM otp_codes WHERE username = $1', [username])
+    await db.query('INSERT INTO otp_codes (username, code, expires_at) VALUES ($1, $2, $3)', [username, code, expiresAt])
 
     try {
       await sendOtpEmail(code, user.email || process.env.GMAIL_USER)
@@ -266,7 +240,7 @@ router.post('/verify-password', requireAuth, async (req, res) => {
   const { password } = req.body
   if (!password) return res.status(400).json({ error: 'Password required' })
   try {
-    const [rows] = await db.query('SELECT password_hash FROM admin_users WHERE id = ?', [req.admin.id])
+    const [rows] = await db.query('SELECT password_hash FROM admin_users WHERE id = $1', [req.admin.id])
     if (!rows[0]) return res.status(401).json({ error: 'Account not found' })
     const match = await bcrypt.compare(password, rows[0].password_hash)
     if (!match) return res.status(401).json({ error: 'Incorrect password' })
@@ -294,14 +268,14 @@ router.post('/users', requireAuth, requireAccountsAccess, async (req, res) => {
   if (!username || !password) return res.status(400).json({ error: 'Username and password required' })
   if (!email) return res.status(400).json({ error: 'Email required — used to send 2FA codes' })
   try {
-    const [existing] = await db.query('SELECT id FROM admin_users WHERE username = ?', [username.trim()])
+    const [existing] = await db.query('SELECT id FROM admin_users WHERE username = $1', [username.trim()])
     if (existing.length > 0) return res.status(409).json({ error: 'An account with that username already exists' })
     const hash = await bcrypt.hash(password, 10)
-    const [result] = await db.query(
-      'INSERT INTO admin_users (username, email, password_hash, name, role) VALUES (?, ?, ?, ?, ?)',
+    const [rows] = await db.query(
+      'INSERT INTO admin_users (username, email, password_hash, name, role) VALUES ($1, $2, $3, $4, $5) RETURNING id',
       [username.trim(), email.trim(), hash, (name || '').trim(), 'admin']
     )
-    res.json({ id: result.insertId, username: username.trim(), email: email.trim(), name: (name || '').trim(), role: 'admin', created_at: new Date().toISOString() })
+    res.json({ id: rows[0].id, username: username.trim(), email: email.trim(), name: (name || '').trim(), role: 'admin', created_at: new Date().toISOString() })
   } catch (err) {
     console.error(err)
     res.status(500).json({ error: 'Server error' })
@@ -312,13 +286,13 @@ router.post('/users', requireAuth, requireAccountsAccess, async (req, res) => {
 router.post('/send-change-password-otp', requireAuth, requireAccountsAccess, async (req, res) => {
   try {
     const adminUsername = req.admin.username || req.admin.email
-    const [users] = await db.query('SELECT email FROM admin_users WHERE id = ?', [req.admin.id])
+    const [users] = await db.query('SELECT email FROM admin_users WHERE id = $1', [req.admin.id])
     const contactEmail = users[0]?.email || process.env.GMAIL_USER
 
     const code = generateOtp()
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000)
-    await db.query('DELETE FROM otp_codes WHERE username = ?', [adminUsername])
-    await db.query('INSERT INTO otp_codes (username, code, expires_at) VALUES (?, ?, ?)', [adminUsername, code, expiresAt])
+    await db.query('DELETE FROM otp_codes WHERE username = $1', [adminUsername])
+    await db.query('INSERT INTO otp_codes (username, code, expires_at) VALUES ($1, $2, $3)', [adminUsername, code, expiresAt])
     try {
       await sendOtpEmail(code, contactEmail)
     } catch (mailErr) {
@@ -341,16 +315,16 @@ router.patch('/users/:id/password', requireAuth, requireAccountsAccess, async (r
   try {
     const adminUsername = req.admin.username || req.admin.email
     const [otpRows] = await db.query(
-      'SELECT id FROM otp_codes WHERE username = ? AND code = ? AND expires_at > NOW()',
+      'SELECT id FROM otp_codes WHERE username = $1 AND code = $2 AND expires_at > NOW()',
       [adminUsername, String(otp).trim()]
     )
     if (!otpRows[0]) return res.status(401).json({ error: 'Invalid or expired verification code' })
-    await db.query('DELETE FROM otp_codes WHERE id = ?', [otpRows[0].id])
+    await db.query('DELETE FROM otp_codes WHERE id = $1', [otpRows[0].id])
 
-    const [rows] = await db.query('SELECT id FROM admin_users WHERE id = ?', [id])
+    const [rows] = await db.query('SELECT id FROM admin_users WHERE id = $1', [id])
     if (!rows[0]) return res.status(404).json({ error: 'Account not found' })
     const hash = await bcrypt.hash(password, 10)
-    await db.query('UPDATE admin_users SET password_hash = ? WHERE id = ?', [hash, id])
+    await db.query('UPDATE admin_users SET password_hash = $1 WHERE id = $2', [hash, id])
     res.json({ ok: true })
   } catch (err) {
     console.error(err)
@@ -364,10 +338,10 @@ router.delete('/users/:id', requireAuth, requireAccountsAccess, async (req, res)
   if (isNaN(id)) return res.status(400).json({ error: 'Invalid id' })
   if (id === req.admin.id) return res.status(400).json({ error: 'Cannot delete your own account' })
   try {
-    const [rows] = await db.query('SELECT role FROM admin_users WHERE id = ?', [id])
+    const [rows] = await db.query('SELECT role FROM admin_users WHERE id = $1', [id])
     if (!rows[0]) return res.status(404).json({ error: 'Account not found' })
     if (rows[0].role === 'super') return res.status(400).json({ error: 'Cannot delete the super admin account' })
-    await db.query('DELETE FROM admin_users WHERE id = ?', [id])
+    await db.query('DELETE FROM admin_users WHERE id = $1', [id])
     res.json({ ok: true })
   } catch (err) {
     console.error(err)
@@ -385,13 +359,13 @@ router.patch('/users/:id/permissions', requireAuth, requireAccountsAccess, async
   const allowed = isSuper ? ['forms', 'page_editor', 'accounts'] : ['forms', 'page_editor']
   const filtered = permissions.filter(p => allowed.includes(p))
   try {
-    const [rows] = await db.query('SELECT role FROM admin_users WHERE id = ?', [id])
+    const [rows] = await db.query('SELECT role FROM admin_users WHERE id = $1', [id])
     if (!rows[0]) return res.status(404).json({ error: 'Account not found' })
     if (rows[0].role === 'super') return res.status(400).json({ error: 'Cannot change super admin permissions' })
     if (req.admin?.role !== 'super' && req.admin?.id === id) {
       return res.status(403).json({ error: 'Cannot modify your own permissions' })
     }
-    await db.query('UPDATE admin_users SET permissions = ? WHERE id = ?', [filtered.join(','), id])
+    await db.query('UPDATE admin_users SET permissions = $1 WHERE id = $2', [filtered.join(','), id])
     res.json({ ok: true, permissions: filtered.join(',') })
   } catch (err) {
     console.error(err)
@@ -399,15 +373,15 @@ router.patch('/users/:id/permissions', requireAuth, requireAccountsAccess, async
   }
 })
 
-// POST /api/auth/send-profile-otp — send OTP to current email before changing it
+// POST /api/auth/send-profile-otp
 router.post('/send-profile-otp', requireAuth, requireSuper, async (req, res) => {
   try {
-    const [users] = await db.query('SELECT email FROM admin_users WHERE id = ?', [req.admin.id])
+    const [users] = await db.query('SELECT email FROM admin_users WHERE id = $1', [req.admin.id])
     const currentEmail = users[0]?.email || process.env.GMAIL_USER
     const code = generateOtp()
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000)
-    await db.query('DELETE FROM otp_codes WHERE username = ?', [req.admin.username])
-    await db.query('INSERT INTO otp_codes (username, code, expires_at) VALUES (?, ?, ?)', [req.admin.username, code, expiresAt])
+    await db.query('DELETE FROM otp_codes WHERE username = $1', [req.admin.username])
+    await db.query('INSERT INTO otp_codes (username, code, expires_at) VALUES ($1, $2, $3)', [req.admin.username, code, expiresAt])
     try {
       await sendOtpEmail(code, currentEmail)
     } catch (mailErr) {
@@ -420,32 +394,32 @@ router.post('/send-profile-otp', requireAuth, requireSuper, async (req, res) => 
   }
 })
 
-// PATCH /api/auth/profile — update own name/email/username
+// PATCH /api/auth/profile
 router.patch('/profile', requireAuth, requireSuper, async (req, res) => {
   const { name, email, username, otp } = req.body
   if (!name?.trim() || !email?.trim() || !username?.trim())
     return res.status(400).json({ error: 'Name, email and username are required' })
   try {
-    const [currentUser] = await db.query('SELECT email FROM admin_users WHERE id = ?', [req.admin.id])
+    const [currentUser] = await db.query('SELECT email FROM admin_users WHERE id = $1', [req.admin.id])
     const emailChanging = currentUser[0]?.email !== email.trim()
 
     if (emailChanging) {
       if (!otp) return res.status(400).json({ error: 'Verification code required to change email' })
       const [otpRows] = await db.query(
-        'SELECT id FROM otp_codes WHERE username = ? AND code = ? AND expires_at > NOW()',
+        'SELECT id FROM otp_codes WHERE username = $1 AND code = $2 AND expires_at > NOW()',
         [req.admin.username, String(otp).trim()]
       )
       if (!otpRows[0]) return res.status(401).json({ error: 'Invalid or expired verification code' })
-      await db.query('DELETE FROM otp_codes WHERE id = ?', [otpRows[0].id])
+      await db.query('DELETE FROM otp_codes WHERE id = $1', [otpRows[0].id])
     }
 
     const [existing] = await db.query(
-      'SELECT id FROM admin_users WHERE username = ? AND id != ?',
+      'SELECT id FROM admin_users WHERE username = $1 AND id != $2',
       [username.trim(), req.admin.id]
     )
     if (existing.length > 0) return res.status(409).json({ error: 'Username already taken' })
     await db.query(
-      'UPDATE admin_users SET name = ?, email = ?, username = ? WHERE id = ?',
+      'UPDATE admin_users SET name = $1, email = $2, username = $3 WHERE id = $4',
       [name.trim(), email.trim(), username.trim(), req.admin.id]
     )
     res.json({ ok: true })
@@ -455,7 +429,7 @@ router.patch('/profile', requireAuth, requireSuper, async (req, res) => {
   }
 })
 
-// PATCH /api/auth/users/:id/profile — super admin only, update non-super account name/email/username
+// PATCH /api/auth/users/:id/profile
 router.patch('/users/:id/profile', requireAuth, requireSuper, async (req, res) => {
   const id = parseInt(req.params.id)
   if (isNaN(id)) return res.status(400).json({ error: 'Invalid id' })
@@ -463,14 +437,14 @@ router.patch('/users/:id/profile', requireAuth, requireSuper, async (req, res) =
   if (!name?.trim() || !email?.trim() || !username?.trim())
     return res.status(400).json({ error: 'Name, email and username are required' })
   try {
-    const [rows] = await db.query('SELECT id, role FROM admin_users WHERE id = ?', [id])
+    const [rows] = await db.query('SELECT id, role FROM admin_users WHERE id = $1', [id])
     if (!rows[0]) return res.status(404).json({ error: 'Account not found' })
     if (rows[0].role === 'super') return res.status(403).json({ error: 'Cannot edit a super admin account' })
-    const [existing] = await db.query('SELECT id FROM admin_users WHERE username = ? AND id != ?', [username.trim(), id])
+    const [existing] = await db.query('SELECT id FROM admin_users WHERE username = $1 AND id != $2', [username.trim(), id])
     if (existing.length > 0) return res.status(409).json({ error: 'Username already taken' })
-    const [emailConflict] = await db.query('SELECT id FROM admin_users WHERE email = ? AND id != ?', [email.trim(), id])
+    const [emailConflict] = await db.query('SELECT id FROM admin_users WHERE email = $1 AND id != $2', [email.trim(), id])
     if (emailConflict.length > 0) return res.status(409).json({ error: 'Email already in use' })
-    await db.query('UPDATE admin_users SET name = ?, email = ?, username = ? WHERE id = ?', [name.trim(), email.trim(), username.trim(), id])
+    await db.query('UPDATE admin_users SET name = $1, email = $2, username = $3 WHERE id = $4', [name.trim(), email.trim(), username.trim(), id])
     res.json({ ok: true, name: name.trim(), email: email.trim(), username: username.trim() })
   } catch (err) {
     console.error(err)
@@ -478,7 +452,7 @@ router.patch('/users/:id/profile', requireAuth, requireSuper, async (req, res) =
   }
 })
 
-// GET /api/auth/login-history — super admin only
+// GET /api/auth/login-history
 router.get('/login-history', requireAuth, requireSuper, async (req, res) => {
   try {
     const [rows] = await db.query(

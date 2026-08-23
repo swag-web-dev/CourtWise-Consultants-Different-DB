@@ -1,23 +1,8 @@
-﻿const router      = require('express').Router()
+const router      = require('express').Router()
 const db          = require('../db')
 const requireAuth = require('../middleware/auth')
 
-db.query(`
-  CREATE TABLE IF NOT EXISTS contact_submissions (
-    id         INT AUTO_INCREMENT PRIMARY KEY,
-    name       VARCHAR(255) NOT NULL,
-    email      VARCHAR(255),
-    phone      VARCHAR(50)  NOT NULL,
-    service    VARCHAR(255),
-    message    TEXT         NOT NULL,
-    is_read    TINYINT(1)   NOT NULL DEFAULT 0,
-    created_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
-  )
-`).catch(err => console.error('submissions table init:', err))
-
-// GET all — tags filtered by visibility rules:
-//   Super admin → all tags on all submissions
-//   Others      → global tags + own personal tags only
+// GET all
 router.get('/', requireAuth, async (req, res) => {
   try {
     const [subs] = await db.query('SELECT * FROM contact_submissions ORDER BY created_at DESC')
@@ -29,7 +14,7 @@ router.get('/', requireAuth, async (req, res) => {
       WHERE t.deleted = 0`
     const [tagRows] = isSuper
       ? await db.query(tagBase).catch(() => [[]])
-      : await db.query(tagBase + ' AND (t.is_personal = 0 OR t.created_by = ?)', [req.admin.username]).catch(() => [[]])
+      : await db.query(tagBase + ' AND (t.is_personal = 0 OR t.created_by = $1)', [req.admin.username]).catch(() => [[]])
     const tagMap = {}
     for (const r of tagRows) {
       if (!tagMap[r.submission_id]) tagMap[r.submission_id] = []

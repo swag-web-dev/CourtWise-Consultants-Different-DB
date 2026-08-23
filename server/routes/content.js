@@ -33,7 +33,7 @@ router.put('/:key(*)', requireAuth, async (req, res) => {
   if (value === undefined) return res.status(400).json({ error: 'value required' })
   try {
     await db.query(
-      'INSERT INTO content (content_key, value) VALUES (?, ?) ON DUPLICATE KEY UPDATE value = VALUES(value), updated_at = CURRENT_TIMESTAMP',
+      'INSERT INTO content (content_key, value) VALUES ($1, $2) ON CONFLICT (content_key) DO UPDATE SET value = EXCLUDED.value, updated_at = CURRENT_TIMESTAMP',
       [key, value]
     )
     res.json({ ok: true })
@@ -51,7 +51,7 @@ router.put('/bulk', requireAuth, async (req, res) => {
   try {
     for (const { key, value } of entries) {
       await db.query(
-        'INSERT INTO content (content_key, value) VALUES (?, ?) ON DUPLICATE KEY UPDATE value = VALUES(value), updated_at = CURRENT_TIMESTAMP',
+        'INSERT INTO content (content_key, value) VALUES ($1, $2) ON CONFLICT (content_key) DO UPDATE SET value = EXCLUDED.value, updated_at = CURRENT_TIMESTAMP',
         [key, value]
       )
     }
