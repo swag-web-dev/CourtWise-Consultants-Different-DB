@@ -3,49 +3,59 @@ const db = require('./db')
 module.exports = async function initDb() {
   await db.query(`
     CREATE TABLE IF NOT EXISTS content (
-      id          SERIAL PRIMARY KEY,
+      id          INT AUTO_INCREMENT PRIMARY KEY,
       content_key VARCHAR(255) UNIQUE NOT NULL,
       value       TEXT,
-      updated_at  TIMESTAMP DEFAULT NOW()
+      updated_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
     )
   `)
 
   await db.query(`
     CREATE TABLE IF NOT EXISTS admin_users (
-      id            SERIAL PRIMARY KEY,
-      email         VARCHAR(255) UNIQUE NOT NULL,
+      id            INT AUTO_INCREMENT PRIMARY KEY,
+      username      VARCHAR(100) UNIQUE NOT NULL,
+      email         VARCHAR(255),
       password_hash VARCHAR(255) NOT NULL,
       name          VARCHAR(255),
-      created_at    TIMESTAMP DEFAULT NOW()
+      role          VARCHAR(50)  NOT NULL DEFAULT 'admin',
+      permissions   VARCHAR(255) NOT NULL DEFAULT '',
+      created_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `)
+
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS otp_codes (
+      id         INT AUTO_INCREMENT PRIMARY KEY,
+      username   VARCHAR(100) NOT NULL,
+      code       VARCHAR(10)  NOT NULL,
+      expires_at TIMESTAMP    NOT NULL,
+      created_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
     )
   `)
 
   await db.query(`
     CREATE TABLE IF NOT EXISTS contact_submissions (
-      id         SERIAL PRIMARY KEY,
+      id         INT AUTO_INCREMENT PRIMARY KEY,
       name       VARCHAR(255) NOT NULL,
       email      VARCHAR(255),
       phone      VARCHAR(50)  NOT NULL,
       service    VARCHAR(255),
       message    TEXT         NOT NULL,
-      is_read    SMALLINT     NOT NULL DEFAULT 0,
-      created_at TIMESTAMP    NOT NULL DEFAULT NOW()
+      is_read    TINYINT      NOT NULL DEFAULT 0,
+      created_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
     )
   `)
 
   await db.query(`
     CREATE TABLE IF NOT EXISTS cms_tags (
-      id         SERIAL PRIMARY KEY,
+      id         INT AUTO_INCREMENT PRIMARY KEY,
       name       VARCHAR(100) NOT NULL,
       color      VARCHAR(7)   NOT NULL DEFAULT '#C78A35',
-      hidden     SMALLINT     NOT NULL DEFAULT 0,
-      deleted    SMALLINT     NOT NULL DEFAULT 0,
-      created_at TIMESTAMP    NOT NULL DEFAULT NOW()
+      hidden     TINYINT      NOT NULL DEFAULT 0,
+      deleted    TINYINT      NOT NULL DEFAULT 0,
+      created_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
     )
   `)
-
-  await db.query(`ALTER TABLE cms_tags ADD COLUMN IF NOT EXISTS hidden  SMALLINT NOT NULL DEFAULT 0`)
-  await db.query(`ALTER TABLE cms_tags ADD COLUMN IF NOT EXISTS deleted SMALLINT NOT NULL DEFAULT 0`)
 
   await db.query(`
     CREATE TABLE IF NOT EXISTS submission_tags (
@@ -58,11 +68,24 @@ module.exports = async function initDb() {
   `)
 
   await db.query(`
-    INSERT INTO admin_users (email, password_hash, name) VALUES (
-      'CourtWise',
-      '$2a$10$UacPsxFuuBvf41G8zXEdueZdTC/vA2vGLlpD6SXIC0lCXCrbyp/am',
-      'CourtWise'
-    ) ON CONFLICT (email) DO NOTHING
+    CREATE TABLE IF NOT EXISTS trusted_devices (
+      id           INT AUTO_INCREMENT PRIMARY KEY,
+      username     VARCHAR(100) NOT NULL,
+      device_token VARCHAR(128) NOT NULL,
+      created_at   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE KEY uq_device (username, device_token)
+    )
+  `)
+
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS login_history (
+      id         INT AUTO_INCREMENT PRIMARY KEY,
+      username   VARCHAR(100) NOT NULL,
+      ip         VARCHAR(64)  NOT NULL,
+      country    VARCHAR(100) NOT NULL DEFAULT '',
+      city       VARCHAR(100) NOT NULL DEFAULT '',
+      created_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
   `)
 
   console.log('Database ready')
