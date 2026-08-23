@@ -90,11 +90,13 @@ module.exports = async function initDb() {
     )
   `)
 
-  // Migrate: add username column to admin_users if it only has email
-  await db.query(`ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS username VARCHAR(100) NOT NULL DEFAULT ''`)
+  // Migrate: add missing columns to admin_users for older schema versions
+  await db.query(`ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS username    VARCHAR(100) NOT NULL DEFAULT ''`)
+  await db.query(`ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS role        VARCHAR(50)  NOT NULL DEFAULT 'admin'`)
+  await db.query(`ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS permissions VARCHAR(255) NOT NULL DEFAULT ''`)
   await db.query(`UPDATE admin_users SET username = email WHERE username = ''`)
 
-  // Migrate: promote oldest account to super if no super admin exists
+  // Promote oldest account to super if no super admin exists
   await db.query(`
     UPDATE admin_users SET role = 'super'
     WHERE id = (SELECT id FROM admin_users ORDER BY id ASC LIMIT 1)
