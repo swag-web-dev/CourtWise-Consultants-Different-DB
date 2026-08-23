@@ -90,5 +90,33 @@ module.exports = async function initDb() {
     )
   `)
 
+  // Migrate: add username column to admin_users if it only has email
+  await db.query(`ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS username VARCHAR(100) NOT NULL DEFAULT ''`)
+  await db.query(`UPDATE admin_users SET username = email WHERE username = ''`)
+  await db.query(`
+    DO $$ BEGIN
+      ALTER TABLE admin_users ADD CONSTRAINT uq_admin_username UNIQUE (username);
+    EXCEPTION WHEN duplicate_table OR duplicate_object THEN NULL;
+    END $$
+  `)
+
+  // Migrate: rename email → username in otp_codes if old schema
+  await db.query(`
+    DO $$ BEGIN
+      IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='otp_codes' AND column_name='email') THEN
+        ALTER TABLE otp_codes RENAME COLUMN email TO username;
+      END IF;
+    END $$
+  `)
+
+  // Migrate: rename email → username in trusted_devices if old schema
+  await db.query(`
+    DO $$ BEGIN
+      IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='trusted_devices' AND column_name='email') THEN
+        ALTER TABLE trusted_devices RENAME COLUMN email TO username;
+      END IF;
+    END $$
+  `)
+
   console.log('Database ready')
 }
