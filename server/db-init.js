@@ -96,11 +96,11 @@ module.exports = async function initDb() {
   await db.query(`ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS permissions VARCHAR(255) NOT NULL DEFAULT ''`)
   await db.query(`UPDATE admin_users SET username = email WHERE username = ''`)
 
-  // Promote oldest account to super if no super admin exists
+  // Ensure CourtWise account is super admin with the correct email
   await db.query(`
-    UPDATE admin_users SET role = 'super'
-    WHERE id = (SELECT id FROM admin_users ORDER BY id ASC LIMIT 1)
-    AND NOT EXISTS (SELECT 1 FROM admin_users WHERE role = 'super')
+    UPDATE admin_users
+    SET role = 'super', email = 'noreply@courtwiseconsultants.co.uk'
+    WHERE username = 'CourtWise'
   `)
   await db.query(`
     DO $$ BEGIN
